@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đọc Rõ — Sàng lọc nguy cơ đọc tiểu học Việt Nam</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Application Header (hidden in child fullscreen or standalone parent report mode) -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="brand" id="brand-home" role="button" tabindex="0">
+          <div class="brand-mark">ĐR</div>
+          <div>
+            <div class="brand-title">Đọc Rõ <span class="brand-tag">HCM EdTech</span></div>
+            <div class="brand-sub" data-i18n="subtitle">Sàng lọc nguy cơ đọc tiểu học Việt Nam · Hồ sơ giáo viên có thể giải trình</div>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" id="nav-tabs" aria-label="Điều hướng chính">
+          <button class="nav-tab active" data-tab="review" id="tab-btn-review">
+            <span class="tab-dot"></span>
+            <span data-i18n="nav_review">Bản đồ lỗi &amp; Kiểm duyệt</span>
+          </button>
+          <button class="nav-tab" data-tab="record" id="tab-btn-record">
+            <span class="tab-dot"></span>
+            <span data-i18n="nav_record">Đọc &amp; Ghi âm (Trẻ em)</span>
+            <span class="badge-pill hidden" id="offline-queue-badge">0</span>
+          </button>
+          <button class="nav-tab" data-tab="dashboard" id="tab-btn-dashboard">
+            <span class="tab-dot"></span>
+            <span data-i18n="nav_dashboard">Bảng điều khiển lớp</span>
+          </button>
+          <button class="nav-tab" data-tab="parent" id="tab-btn-parent">
+            <span class="tab-dot"></span>
+            <span data-i18n="nav_parent">Báo cáo phụ huynh</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <button class="lang-toggle" id="lang-toggle" title="Đổi ngôn ngữ giao diện / 언어 전환">
+            <span id="lang-label">VI → KO</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Container -->
+    <main class="main-container" id="main-container">
+      <!-- ==================== VIEW 1: ERROR MAP & AUDITABLE REVIEW ==================== -->
+      <section id="view-review" class="view-section active">
+        <div class="section-header-bar">
+          <div>
+            <h1 class="page-title" data-i18n="review_title">Bản đồ lỗi âm vị &amp; Điểm số có kiểm toán</h1>
+            <p class="page-desc" data-i18n="review_desc">
+              Nhấp từng tiếng để nghe đoạn âm thanh tương ứng và chỉnh phán định chỉ với một chạm — WCPM, độ chính xác và mức rủi ro được tính lại ngay lập tức kèm nhật ký chỉ-thêm.
+            </p>
+          </div>
+          <div class="session-picker-wrap">
+            <label for="session-select" class="mini-label" data-i18n="select_session">Chọn phiên sàng lọc</label>
+            <select id="session-select" class="select-input"></select>
+          </div>
+        </div>
+
+        <!-- Non-diagnostic subtle info banner -->
+        <div class="disclaimer-strip">
+          <span class="disclaimer-icon">i</span>
+          <span id="review-disclaimer" data-i18n="review_disclaimer">
+            Công cụ sàng lọc sư phạm — không phải chẩn đoán y khoa. Kết quả do giáo viên xác nhận cuối cùng, không phải kết luận về năng lực của trẻ.
+          </span>
+        </div>
+
+        <!-- Live Dialect Profile Switcher Card (Killer Demo Moment!) -->
+        <div class="dialect-bar card">
+          <div class="dialect-bar-head">
+            <div>
+              <div class="eyebrow" data-i18n="dialect_eyebrow">Bộ lọc phương ngữ vùng miền (diễn giải trực tiếp trên cùng một bản ghi)</div>
+              <h2 class="card-title-sm" id="dialect-active-title">Miền Nam (TP. Hồ Chí Minh)</h2>
+            </div>
+            <div class="dialect-pill-group" id="dialect-switcher">
+              <button class="dialect-btn" data-dialect="south_hcm" data-i18n="dialect_south">Miền Nam (TP.HCM)</button>
+              <button class="dialect-btn" data-dialect="north_hanoi" data-i18n="dialect_north">Miền Bắc (Hà Nội)</button>
+              <button class="dialect-btn" data-dialect="central_hue" data-i18n="dialect_central">Miền Trung (Huế)</button>
+              <button class="dialect-btn" data-dialect="strict_standard" data-i18n="dialect_strict">Chuẩn nghiêm ngặt</button>
+            </div>
+          </div>
+          <div id="dialect-delta-banner" class="delta-banner hidden"></div>
+        </div>
+
+        <!-- KPI Metrics Strip -->
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_wcpm">Số tiếng đúng/phút (WCPM)</div>
+            <div class="kpi-value" id="kpi-wcpm">--</div>
+            <div class="kpi-sub" id="kpi-wcpm-sub">Chuẩn tham chiếu: 50+ (khối 2 · học kỳ 1)</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_acc">Độ chính xác</div>
+            <div class="kpi-value" id="kpi-accuracy">--%</div>
+            <div class="kpi-sub" id="kpi-accuracy-sub">Tỉ lệ tiếng đúng / được công nhận</div>
+          </div>
+          <div class="kpi-card" id="kpi-risk-card">
+            <div class="kpi-label" data-i18n="kpi_risk">Phân loại mức theo dõi</div>
+            <div class="kpi-value" id="kpi-risk">--</div>
+            <div class="kpi-sub" id="kpi-risk-sub">Theo chuẩn khối lớp · học kỳ</div>
+          </div>
+          <div class="kpi-card accent-teal">
+            <div class="kpi-label" data-i18n="kpi_dialect">Biến thể vùng miền được miễn trừ</div>
+            <div class="kpi-value" id="kpi-dialect-excluded">0</div>
+            <div class="kpi-sub" id="kpi-self-corr">Tự sửa được công nhận: 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="kpi_status">Trạng thái giáo viên duyệt</div>
+            <div class="kpi-value kpi-value-sm" id="kpi-status">Chờ giáo viên duyệt</div>
+            <button class="btn btn-primary btn-xs" id="btn-finalize-session" data-i18n="btn_verify">Xác nhận phán định</button>
+          </div>
+        </div>
+
+        <!-- Two-Column Workspace: Interactive Word Error Map + Word Inspector & Audio -->
+        <div class="review-grid">
+          <!-- Left: Passage Error Map -->
+          <div class="card error-map-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title" id="passage-title-display">Tên bài đọc</h3>
+                <div class="meta-line" id="session-meta-line">Học sinh · thời lượng ghi âm · ASR</div>
+              </div>
+              <div class="audio-master-controls">
+                <audio id="session-audio" preload="auto"></audio>
+                <button class="btn btn-outline btn-sm" id="btn-play-full" data-i18n="btn_play_full">▶ Phát toàn bộ bản ghi</button>
+                <button class="btn btn-outline btn-sm" id="btn-stop-audio" data-i18n="btn_stop_audio">■ Dừng</button>
+              </div>
+            </div>
+
+            <!-- Legend -->
+            <div class="legend-row">
+              <span class="legend-chip cat-correct" data-i18n="legend_correct">Đúng</span>
+              <span class="legend-chip cat-regional_variant" data-i18n="legend_regional">Biến thể vùng miền (miễn trừ)</span>
+              <span class="legend-chip cat-self_correction" data-i18n="legend_selfcorr">Tự sửa lỗi</span>
+              <span class="legend-chip cat-tone_error" data-i18n="legend_tone">Lỗi thanh điệu</span>
+              <span class="legend-chip cat-rime_reversal" data-i18n="legend_rime">Lỗi vần / đảo vần</span>
+              <span class="legend-chip cat-onset_confusion" data-i18n="legend_onset">Nhầm phụ âm đầu</span>
+              <span class="legend-chip cat-omission" data-i18n="legend_omission">Bỏ sót tiếng</span>
+              <span class="legend-chip cat-insertion" data-i18n="legend_insertion">Thêm tiếng</span>
+            </div>
+
+            <!-- Word Token Chips -->
+            <div id="token-map" class="token-map" aria-label="Bản đồ lỗi theo từng tiếng"></div>
+
+            <!-- Error Breakdown Summary Footer -->
+            <div class="error-summary-bar" id="session-error-summary"></div>
+          </div>
+
+          <!-- Right: Selected Word Inspector + 1-Tap Override -->
+          <aside class="card inspector-card">
+            <div class="eyebrow" data-i18n="inspector_eyebrow">Phân tích âm vị từng tiếng &amp; đảo phán định 1 chạm</div>
+            <div id="inspector-empty" class="inspector-empty" data-i18n="inspector_empty">
+              Nhấp một tiếng trên bản đồ lỗi bên trái để nghe đoạn âm thanh của tiếng đó và xem kết quả tách âm đầu · vần · thanh điệu, kèm nút đổi phán định chỉ với một chạm.
+            </div>
+            <div id="inspector-content" class="hidden">
+              <div class="inspector-word-pair">
+                <div class="word-box">
+                  <span class="mini-label" data-i18n="insp_ref_label">Nguyên văn bài đọc</span>
+                  <strong class="big-vi-word" id="insp-ref-word">--</strong>
+                  <span class="phonology-code" id="insp-ref-phon" data-i18n="insp_phon_placeholder">âm đầu · vần · thanh điệu</span>
+                </div>
+                <div class="pair-arrow">→</div>
+                <div class="word-box">
+                  <span class="mini-label" data-i18n="insp_hyp_label">Phát âm của học sinh (ASR)</span>
+                  <strong class="big-vi-word" id="insp-hyp-word">--</strong>
+                  <span class="phonology-code" id="insp-hyp-phon" data-i18n="insp_phon_placeholder">âm đầu · vần · thanh điệu</span>
+                </div>
+              </div>
+
+              <div class="inspector-audio-bar">
+                <button class="btn btn-teal btn-sm" id="btn-play-word" data-i18n="btn_play_word">🔊 Nghe lại tiếng này</button>
+                <span class="timestamp-tag" id="insp-time-range">0.00s – 0.00s</span>
+              </div>
+
+              <div class="inspector-classification-box">
+                <div class="class-row">
+                  <span data-i18n="insp_auto_label">Phán định ban đầu của AI:</span>
+                  <strong id="insp-auto-cat">--</strong>
+                </div>
+                <div class="class-row">
+                  <span data-i18n="insp_eff_label">Phán định đang áp dụng:</span>
+                  <strong id="insp-eff-cat">--</strong>
+                </div>
+                <div class="dialect-rule-box hidden" id="insp-dialect-rule"></div>
+              </div>
+
+              <div class="override-section">
+                <label class="mini-label" for="insp-teacher-note" data-i18n="insp_note_label">Ghi chú của giáo viên (ghi vào nhật ký kiểm toán)</label>
+                <input type="text" id="insp-teacher-note" class="text-input" data-i18n-ph="insp_note_placeholder" placeholder="Ví dụ: nhiễu nền khiến ASR nhận sai, học sinh phát âm đúng" />
+                <div class="mini-label" style="margin-top: 10px;" data-i18n="insp_override_hint">Đổi phán định chỉ với một chạm (tính lại WCPM ngay)</div>
+                <div class="override-grid" id="override-buttons">
+                  <button class="ovr-btn ovr-correct" data-cat="correct" data-i18n="ovr_correct">✓ Công nhận đọc đúng</button>
+                  <button class="ovr-btn ovr-variant" data-cat="regional_variant" data-i18n="ovr_variant">◎ Miễn trừ biến thể vùng miền</button>
+                  <button class="ovr-btn ovr-sc" data-cat="self_correction" data-i18n="ovr_sc">↺ Công nhận tự sửa</button>
+                  <button class="ovr-btn ovr-tone" data-cat="tone_error" data-i18n="ovr_tone">Lỗi thanh điệu</button>
+                  <button class="ovr-btn ovr-rime" data-cat="rime_reversal" data-i18n="ovr_rime">Lỗi vần</button>
+                  <button class="ovr-btn ovr-onset" data-cat="onset_confusion" data-i18n="ovr_onset">Nhầm âm đầu</button>
+                  <button class="ovr-btn ovr-omit" data-cat="omission" data-i18n="ovr_omit">Bỏ sót</button>
+                  <button class="ovr-btn ovr-reset" data-cat="__RESET__" data-i18n="ovr_reset">↺ Khôi phục giá trị AI</button>
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Append-Only Audit Log Card -->
+        <div class="card audit-card">
+          <div class="card-header-row">
+            <div>
+              <div class="eyebrow">IMMUTABLE AUDIT TRAIL · APPEND-ONLY</div>
+              <h3 class="card-title" data-i18n="audit_title">Nhật ký kiểm toán chỉ-thêm (Append-Only · chuỗi băm SHA-256)</h3>
+            </div>
+            <div class="integrity-badge" id="audit-integrity-badge">✓ Chuỗi băm SHA-256 toàn vẹn</div>
+          </div>
+          <div class="audit-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="th_time">Thời điểm (UTC)</th>
+                  <th data-i18n="th_actor">Người thực hiện</th>
+                  <th data-i18n="th_event">Sự kiện</th>
+                  <th data-i18n="th_change">Trước → Sau</th>
+                  <th data-i18n="th_reason">Lý do / ghi chú</th>
+                  <th data-i18n="th_hash">Mã băm</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: READ & RECORD (CHILD MODE) ==================== -->
+      <section id="view-record" class="view-section">
+        <div class="section-header-bar">
+          <div>
+            <h1 class="page-title" data-i18n="record_title">Đọc &amp; Ghi âm (Read &amp; Record)</h1>
+            <p class="page-desc" data-i18n="record_desc">
+              Chọn bài đọc theo khối lớp và ghi âm 60 giây. Màn hình của trẻ hoàn toàn không hiện điểm số hay lỗi màu đỏ; khi Wi-Fi lớp học chập chờn, bản ghi được lưu ngoại tuyến và gửi lại sau.
+            </p>
+          </div>
+        </div>
+
+        <!-- Offline Queue Banner (Visible when items queued) -->
+        <div id="offline-queue-card" class="card offline-card hidden">
+          <div class="card-header-row">
+            <div>
+              <div class="eyebrow" data-i18n="offline_eyebrow">HÀNG ĐỢI NGOẠI TUYẾN</div>
+              <h3 class="card-title" id="offline-queue-title">Hàng đợi lưu ngoại tuyến</h3>
+              <p class="meta-line" data-i18n="offline_desc">Bản ghi được lưu an toàn ngay trên trình duyệt khi chưa có mạng. Khi trực tuyến trở lại, có thể chấm điểm toàn bộ cùng lúc.</p>
+            </div>
+            <button class="btn btn-teal" id="btn-sync-offline" data-i18n="btn_sync_offline">☁ Đồng bộ &amp; chấm điểm khi trực tuyến</button>
+          </div>
+          <ul id="offline-queue-list" class="queue-list"></ul>
+        </div>
+
+        <div class="record-setup-grid">
+          <div class="card">
+            <h3 class="card-title" data-i18n="setup_title">1. Thiết lập phiên sàng lọc</h3>
+            <div class="form-group">
+              <label class="mini-label" for="rec-student" data-i18n="rec_student_label">Chọn học sinh</label>
+              <select id="rec-student" class="select-input"></select>
+            </div>
+            <div class="form-group">
+              <label class="mini-label" for="rec-passage" data-i18n="rec_passage_label">Chọn bài đọc theo khối lớp · học kỳ</label>
+              <select id="rec-passage" class="select-input"></select>
+            </div>
+            <div class="form-group">
+              <label class="mini-label" for="rec-dialect" data-i18n="rec_dialect_label">Cấu hình phương ngữ vùng</label>
+              <select id="rec-dialect" class="select-input">
+                <option value="south_hcm" data-i18n="dialect_opt_south">Miền Nam (TP.HCM — miễn trừ hỏi↔ngã, v↔d↔gi)</option>
+                <option value="north_hanoi" data-i18n="dialect_opt_north">Miền Bắc (Hà Nội — miễn trừ tr↔ch, s↔x, r↔d↔gi)</option>
+                <option value="central_hue" data-i18n="dialect_opt_central">Miền Trung (Huế — miễn trừ hỏi↔ngã)</option>
+                <option value="strict_standard" data-i18n="dialect_opt_strict">Chuẩn chính tả nghiêm ngặt</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="mini-label" for="rec-scenario" data-i18n="rec_scenario_label">Hồ sơ mô phỏng bản ghi (dùng cho demo, không cần micro)</label>
+              <select id="rec-scenario" class="select-input">
+                <option value="south_hcm_typical" data-i18n="scen_typical">Học sinh tiểu học miền Nam điển hình (biến thể vùng miền + lỗi thanh điệu, vần, âm đầu)</option>
+                <option value="fluent_southern" data-i18n="scen_fluent">Học sinh miền Nam đọc lưu loát (chỉ có biến thể vùng miền — kiểm tra chống báo sai)</option>
+                <option value="at_risk_reader" data-i18n="scen_atrisk">Học sinh cần hỗ trợ tăng cường (nhiều lỗi thanh điệu, đảo vần, bỏ sót)</option>
+              </select>
+            </div>
+
+            <label class="switch-row">
+              <input type="checkbox" id="toggle-offline-sim" />
+              <span><strong data-i18n="offline_toggle">Mô phỏng chế độ lớp học ngoại tuyến</strong> <span data-i18n="offline_toggle_hint">(bản ghi được lưu vào máy thay vì gửi lên máy chủ)</span></span>
+            </label>
+
+            <div class="record-cta-row">
+              <button class="btn btn-primary btn-lg" id="btn-launch-child-mode" data-i18n="btn_launch_child">
+                🎙 Bắt đầu màn hình đọc của trẻ (không hiện điểm số)
+              </button>
+            </div>
+          </div>
+
+          <div class="card passage-preview-card">
+            <div class="eyebrow" data-i18n="preview_eyebrow">XEM TRƯỚC BÀI ĐỌC</div>
+            <h3 class="card-title" id="preview-passage-title" data-i18n="preview_title">Xem trước bài đọc</h3>
+            <div class="tag-row" id="preview-passage-tags"></div>
+            <blockquote class="vi-passage-box" id="preview-passage-text"></blockquote>
+            <p class="meta-line ko-only hidden" id="preview-passage-ko"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 3: CLASSROOM DASHBOARD ==================== -->
+      <section id="view-dashboard" class="view-section">
+        <div class="section-header-bar">
+          <div>
+            <h1 class="page-title" data-i18n="dash_title">Bảng tổng hợp nguy cơ đọc của lớp &amp; gợi ý nhóm luyện</h1>
+            <p class="page-desc" id="dash-classroom-meta">Trường Tiểu học Nguyễn Bỉnh Khiêm · Lớp 2A</p>
+          </div>
+          <div class="header-btn-group">
+            <a href="/api/classrooms/1/export.csv" class="btn btn-outline" id="btn-export-csv" download data-i18n="btn_export_csv">⬇ Tải CSV kết quả lớp</a>
+            <button class="btn btn-primary" id="btn-new-screening-from-dash" data-i18n="btn_new_screening">+ Bắt đầu phiên sàng lọc mới</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid kpi-grid-4">
+          <div class="kpi-card">
+            <div class="kpi-label" data-i18n="dash_kpi_avg">WCPM trung bình lớp</div>
+            <div class="kpi-value" id="dash-avg-wcpm">--</div>
+            <div class="kpi-sub" id="dash-avg-acc">Độ chính xác trung bình --%</div>
+          </div>
+          <div class="kpi-card risk-bg-on_track">
+            <div class="kpi-label" data-i18n="dash_kpi_on_track">Đạt chuẩn tiến độ</div>
+            <div class="kpi-value" id="dash-cnt-on_track">0 em</div>
+            <div class="kpi-sub" data-i18n="dash_sub_grade_ok">Đạt chuẩn theo khối lớp</div>
+          </div>
+          <div class="kpi-card risk-bg-watch">
+            <div class="kpi-label" data-i18n="dash_kpi_watch">Cần theo dõi thêm</div>
+            <div class="kpi-value" id="dash-cnt-watch">0 em</div>
+            <div class="kpi-sub" data-i18n="dash_sub_watch_ok">Theo dõi hằng tháng · gợi ý nhóm nhỏ</div>
+          </div>
+          <div class="kpi-card risk-bg-at_risk">
+            <div class="kpi-label" data-i18n="dash_kpi_at_risk">Cần hỗ trợ tăng cường</div>
+            <div class="kpi-value" id="dash-cnt-at_risk">0 em</div>
+            <div class="kpi-sub" id="dash-dialect-saved">Đã tránh báo sai do vùng miền: 0 tiếng</div>
+          </div>
+        </div>
+
+        <div class="dash-two-col">
+          <div class="card">
+            <div class="eyebrow">RECURRING PHONOLOGICAL ERRORS</div>
+            <h3 class="card-title" data-i18n="errors_title">Tổng hợp lỗi âm vị lặp lại của lớp</h3>
+            <div id="dash-error-bars" class="bar-chart-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">CLOSED-LOOP INSTRUCTION</div>
+            <h3 class="card-title" data-i18n="recs_title">Gợi ý nhóm luyện tự động (khép vòng can thiệp)</h3>
+            <div id="dash-recommendations" class="rec-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header-row">
+            <h3 class="card-title" data-i18n="students_title">Tình hình sàng lọc mới nhất theo học sinh</h3>
+            <span class="meta-line" data-i18n="students_hint">Nhấp vào học sinh để mở bản đồ lỗi hoặc báo cáo phụ huynh.</span>
+          </div>
+          <div class="audit-table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="th_code">Mã số</th>
+                  <th data-i18n="th_name">Họ tên</th>
+                  <th>WCPM</th>
+                  <th data-i18n="th_acc">Độ chính xác</th>
+                  <th data-i18n="th_risk">Mức theo dõi</th>
+                  <th data-i18n="th_dialect">Miễn trừ vùng miền</th>
+                  <th data-i18n="th_toperr">Lỗi chính</th>
+                  <th data-i18n="th_status">Trạng thái</th>
+                  <th data-i18n="th_actions">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="dash-student-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: PARENT REPORT (ZALO / PDF) ==================== -->
+      <section id="view-parent" class="view-section">
+        <div class="section-header-bar" id="parent-admin-toolbar">
+          <div>
+            <h1 class="page-title" data-i18n="parent_title">Báo cáo phụ huynh bằng tiếng Việt (chia sẻ Zalo &amp; PDF)</h1>
+            <p class="page-desc" data-i18n="parent_desc">Phụ huynh mở bằng liên kết mã thông báo an toàn, không cần đăng nhập; báo cáo gồm xu hướng theo tháng, 3 bài luyện tại nhà và dòng ghi chú “không phải chẩn đoán y khoa”.</p>
+          </div>
+          <div class="header-btn-group">
+            <select id="parent-student-select" class="select-input"></select>
+            <button class="btn btn-outline" id="btn-copy-zalo" data-i18n="btn_copy_zalo">🔗 Sao chép liên kết Zalo</button>
+            <a id="btn-download-pdf" class="btn btn-primary" href="#" target="_blank" data-i18n="btn_download_pdf">📄 Tải báo cáo PDF tiếng Việt</a>
+          </div>
+        </div>
+
+        <!-- Standalone Parent Report Card (Mobile-friendly Zalo View) -->
+        <div class="parent-sheet card" id="parent-report-sheet">
+          <div class="parent-sheet-header">
+            <div>
+              <div class="brand-tag-light">ĐỌC RÕ · BÁO CÁO PHỤ HUYNH</div>
+              <h2 class="parent-student-name" id="pr-student-name">--</h2>
+              <div class="parent-meta" id="pr-school-meta">--</div>
+            </div>
+            <div class="parent-risk-badge" id="pr-risk-badge">--</div>
+          </div>
+
+          <!-- Mandatory Non-Diagnostic Banner -->
+          <div class="non-diagnostic-box">
+            <strong data-i18n="parent_banner">⚠ KHÔNG PHẢI CHẨN ĐOÁN Y KHOA</strong>
+            <p id="pr-disclaimer-vi"></p>
+            <p class="ko-sub ko-only hidden" id="pr-disclaimer-ko"></p>
+          </div>
+
+          <div class="parent-kpi-row">
+            <div class="parent-kpi">
+              <span data-i18n="parent_kpi_wcpm">Tốc độ đọc đúng (WCPM)</span>
+              <strong id="pr-wcpm">--</strong>
+            </div>
+            <div class="parent-kpi">
+              <span data-i18n="parent_kpi_acc">Độ chính xác</span>
+              <strong id="pr-acc">--%</strong>
+            </div>
+            <div class="parent-kpi">
+              <span data-i18n="parent_kpi_dialect">Biến thể vùng miền miễn trừ</span>
+              <strong id="pr-dialect">--</strong>
+            </div>
+          </div>
+
+          <!-- Monthly Progress SVG Chart -->
+          <div class="parent-block">
+            <h3 class="parent-h3" data-i18n="parent_h3_trend">1. Tiến bộ đọc theo tháng</h3>
+            <div id="pr-trend-chart" class="trend-chart-wrap"></div>
+          </div>
+
+          <!-- 3 Home Practice Exercises -->
+          <div class="parent-block">
+            <h3 class="parent-h3" data-i18n="parent_h3_tips">2. Ba bài luyện đọc tại nhà (15 phút/ngày)</h3>
+            <div id="pr-tips-grid" class="tips-grid"></div>
+          </div>
+
+          <div class="parent-share-footer">
+            <div>
+              <span class="mini-label" data-i18n="parent_share_label">Liên kết Zalo chia sẻ</span>
+              <code id="pr-share-url" class="share-url-code">--</code>
+            </div>
+            <a id="pr-open-standalone" href="#" target="_blank" class="btn btn-outline btn-sm" data-i18n="btn_open_standalone">↗ Mở trang dành riêng cho phụ huynh</a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== CHILD-SAFE FULLSCREEN READING OVERLAY ==================== -->
+    <div id="child-overlay" class="child-overlay hidden" role="dialog" aria-modal="true">
+      <div class="child-card">
+        <div class="child-top-row">
+          <div class="child-greeting">
+            <span class="star-badge">★</span>
+            <div>
+              <strong id="child-student-greeting">Chào con!</strong>
+              <div class="child-sub-greeting" data-i18n="child_sub_greeting">Con đọc to, rõ ràng và bình tĩnh nhé! (màn hình an toàn, không hiện điểm số hay lỗi)</div>
+            </div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="btn-exit-child-mode" data-i18n="btn_close">Đóng</button>
+        </div>
+
+        <div class="child-progress-wrap">
+          <div class="child-progress-bar">
+            <div class="child-progress-fill" id="child-timer-fill" style="width: 0%;"></div>
+          </div>
+          <div class="child-timer-label">
+            <span id="child-rec-status" data-i18n="child_status_ready">Sẵn sàng — nhấn nút bên dưới để bắt đầu đọc</span>
+            <strong id="child-timer-text">00:00 / 01:00</strong>
+          </div>
+        </div>
+
+        <div class="child-passage-canvas">
+          <h2 id="child-passage-title"></h2>
+          <p id="child-passage-body"></p>
+        </div>
+
+        <!-- Gentle Visual Waveform (Non-judgmental!) -->
+        <div class="waveform-strip" id="child-waveform">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+
+        <div class="child-controls">
+          <button class="btn btn-primary btn-xl" id="btn-start-rec" data-i18n="btn_start_rec">🎙 Bắt đầu ghi âm (Bắt đầu đọc)</button>
+          <button class="btn btn-teal btn-xl hidden" id="btn-finish-rec" data-i18n="btn_finish_rec">✓ Hoàn thành &amp; lưu bản đọc</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

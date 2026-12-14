@@ -1,0 +1,20 @@
+services:
+  docro-web:
+    build: .
+    container_name: docro-app
+    ports:
+      - "8000:8000"
+    environment:
+      - APP_ENV=production
+      - HOST=0.0.0.0
+      - PORT=8000
+      - ASR_PROVIDER=mock
+      - DEFAULT_DIALECT=south_hcm
+      - PUBLIC_BASE_URL=http://localhost:8000
+      - SEED_DEMO_DATA=true
+    volumes:
+      - docro_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  docro_data:

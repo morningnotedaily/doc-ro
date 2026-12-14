@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local runtime data (SQLite DB, generated demo audio)
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local environment overrides (secrets never belong in the repo)
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
